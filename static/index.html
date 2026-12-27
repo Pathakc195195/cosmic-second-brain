@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmic Second Brain OS — 3D Universe & Backend Control</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 3px; }
+    body { background: #050811; color: #e5e7eb; overflow: hidden; font-family: Inter, system-ui, sans-serif; }
+  </style>
+</head>
+<body class="h-screen flex flex-col">
+
+  <!-- TOP MISSION BAR -->
+  <header class="h-14 border-b border-slate-800 bg-slate-950/90 px-4 flex items-center justify-between gap-3 shrink-0 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-400 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/20">
+        ✦
+      </div>
+      <div>
+        <div class="font-semibold text-sm tracking-wide text-white flex items-center gap-2">
+          COSMIC SECOND BRAIN OS
+          <span id="status-pill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            OPERATIONAL
+          </span>
+        </div>
+        <div id="sub-metrics" class="text-[11px] text-slate-400">Loading universe metrics...</div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-1 text-xs">
+      <button data-tab="universe" class="tab-btn px-3 py-1.5 rounded-md bg-indigo-600 text-white font-medium">3D Universe</button>
+      <button data-tab="lifecycle" class="tab-btn px-3 py-1.5 rounded-md text-slate-400 hover:text-white">Complete Cycle</button>
+      <button data-tab="control" class="tab-btn px-3 py-1.5 rounded-md text-slate-400 hover:text-white">Mission Control</button>
+    </div>
+
+    <!-- Active User (chown tester) + Search -->
+    <div class="flex items-center gap-2">
+      <input id="global-search" type="text" placeholder="Filter worlds..." class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 w-44 focus:outline-none focus:border-indigo-500" />
+      <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs">
+        <span class="text-slate-400">uid:</span>
+        <select id="active-user-select" class="bg-transparent text-cyan-300 font-medium focus:outline-none"></select>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- LEFT SIDEBAR: COSMIC EXPLORER + AI CAPTURE -->
+    <aside class="w-80 border-r border-slate-800 bg-slate-950/90 flex flex-col shrink-0 z-10">
+      <!-- Quick AI Capture -->
+      <div class="p-3 border-b border-slate-800 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">AI Smart Capture</span>
+          <button id="btn-open-create" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">+ Manual Node</button>
+        </div>
+        <textarea id="ai-capture-text" rows="2" placeholder="Paste any raw idea, system spec, or task... AI will classify Galaxy, PARA, Schema & auto-link." class="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"></textarea>
+        <div class="flex gap-2">
+          <button id="btn-ai-classify" class="flex-1 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-xs font-medium text-white">
+            ✦ AI Auto-Classify & Link
+          </button>
+          <button id="btn-ai-autolink" title="Scan whole universe for semantic links" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300">
+            ⇄ Link
+          </button>
+        </div>
+      </div>
+
+      <!-- Cosmic Tree / Filter -->
+      <div class="p-2 border-b border-slate-800 flex items-center gap-1 text-[11px]">
+        <select id="filter-tier" class="flex-1 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-300">
+          <option value="all">All Tiers</option>
+          <option value="universe">Universe</option>
+          <option value="galaxy">Galaxies</option>
+          <option value="system">Solar Systems</option>
+          <option value="world">Worlds</option>
+          <option value="moon">Moons</option>
+        </select>
+        <select id="filter-para" class="flex-1 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-300">
+          <option value="all">All PARA</option>
+          <option value="project">Project</option>
+          <option value="area">Area</option>
+          <option value="resource">Resource</option>
+          <option value="archive">Archive</option>
+        </select>
+      </div>
+
+      <div id="node-list" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
+    </aside>
+
+    <!-- CENTER STAGE -->
+    <main class="flex-1 relative overflow-hidden bg-[#040710]">
+
+      <!-- TAB 1: 3D UNIVERSE -->
+      <section id="view-universe" class="w-full h-full relative">
+        <div id="three-container" class="w-full h-full"></div>
+        <div id="hover-tooltip" class="hidden pointer-events-none fixed z-30 bg-slate-900/95 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs shadow-xl"></div>
+
+        <!-- Legend Overlay -->
+        <div class="absolute bottom-3 left-3 bg-slate-950/80 backdrop-blur border border-slate-800 rounded-lg px-3 py-2 text-[11px] flex items-center gap-3 text-slate-300">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Universe</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>Galaxy</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>System</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>World</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-pink-400"></span>Moon</span>
+          <span class="text-slate-500 ml-2">Drag: Orbit • Scroll: Zoom • Click Node: Inspect</span>
+        </div>
+      </section>
+
+      <!-- TAB 2: COMPLETE CYCLE KANBAN -->
+      <section id="view-lifecycle" class="hidden w-full h-full overflow-x-auto p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-white">Complete Knowledge & SDLC Lifecycle</h2>
+            <p class="text-xs text-slate-400">Move nodes across Capture → Distill → Connect → Develop → Deployed → Archived</p>
+          </div>
+        </div>
+        <div id="lifecycle-board" class="grid grid-cols-6 gap-3 min-w-[1050px] h-[calc(100%-3.5rem)]"></div>
+      </section>
+
+      <!-- TAB 3: BACKEND MANAGEMENT UNIVERSE (MISSION CONTROL) -->
+      <section id="view-control" class="hidden w-full h-full overflow-y-auto p-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-semibold text-white">Backend Management Universe — Mission Control</h2>
+            <p class="text-xs text-slate-400">Live system health, SQLite WAL metrics, `chown` security audit trail & Sovereign backup</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-refresh-control" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">↻ Refresh Metrics</button>
+            <a href="/api/system/export" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white">⬇ Export Sovereign JSON</a>
+          </div>
+        </div>
+
+        <div id="control-cards" class="grid grid-cols-4 gap-3"></div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-cyan-400 mb-3">Classifications & Ownership Distribution</h3>
+            <div id="control-breakdowns" class="space-y-3 text-xs"></div>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 flex flex-col max-h-[420px]">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-amber-400 mb-3">Live Audit Stream (`chown`, Lifecycle, AI Ops)</h3>
+            <div id="audit-stream" class="flex-1 overflow-y-auto space-y-2 text-xs font-mono"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- RIGHT SIDEBAR: INSPECTOR + CHOWN + AI COPILOT -->
+    <aside class="w-96 border-l border-slate-800 bg-slate-950/90 flex flex-col shrink-0 z-10">
+      <div class="flex border-b border-slate-800 text-xs">
+        <button id="rtab-inspect" class="flex-1 py-2.5 font-medium text-indigo-400 border-b-2 border-indigo-500">World Inspector & chown</button>
+        <button id="rtab-copilot" class="flex-1 py-2.5 font-medium text-slate-400 hover:text-white">AI GraphRAG Copilot</button>
+      </div>
+
+      <!-- Inspector Panel -->
+      <div id="panel-inspect" class="flex-1 overflow-y-auto p-3 space-y-4">
+        <div id="inspector-empty" class="text-xs text-slate-500 text-center py-10">Select any Galaxy, System, or World in 3D or the explorer to inspect, edit, link, or run `chown`.</div>
+        <div id="inspector-content" class="hidden space-y-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span id="insp-badge" class="text-[10px] uppercase px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30"></span>
+              <span id="insp-id" class="text-[10px] font-mono text-slate-500"></span>
+            </div>
+            <input id="insp-title" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <textarea id="insp-body" rows="4" class="w-full bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"></textarea>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="text-[10px] text-slate-400">PARA Classification</label>
+              <select id="insp-para" class="w-full mt-0.5 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-200">
+                <option value="project">project</option>
+                <option value="area">area</option>
+                <option value="resource">resource</option>
+                <option value="archive">archive</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">Schema Type</label>
+              <select id="insp-schema" class="w-full mt-0.5 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-200">
+                <option value="concept">concept</option>
+                <option value="architecture">architecture</option>
+                <option value="code_module">code_module</option>
+                <option value="experiment">experiment</option>
+                <option value="dataset">dataset</option>
+                <option value="runbook">runbook</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">Lifecycle Stage</label>
+              <select id="insp-lifecycle" class="w-full mt-0.5 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-200">
+                <option value="capture">capture</option>
+                <option value="distill">distill</option>
+                <option value="connect">connect</option>
+                <option value="develop">develop</option>
+                <option value="deployed">deployed</option>
+                <option value="archived">archived</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">Health Status</label>
+              <select id="insp-health" class="w-full mt-0.5 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-200">
+                <option value="operational">operational</option>
+                <option value="building">building</option>
+                <option value="degraded">degraded</option>
+                <option value="dormant">dormant</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <button id="btn-save-node" class="flex-1 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white">Save Changes</button>
+            <button id="btn-delete-node" class="px-3 py-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/50 text-xs">Delete</button>
+          </div>
+
+          <!-- CHOWN & CHMOD Box -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-amber-400 font-mono">$ chown & chmod Sovereignty</span>
+              <span id="insp-perm-badge" class="text-[10px] font-mono text-slate-400"></span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-xs">
+              <select id="chown-owner" class="bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-cyan-300"></select>
+              <select id="chown-group" class="bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-slate-200">
+                <option value="core">core</option>
+                <option value="engineering">engineering</option>
+              </select>
+              <select id="chown-chmod" class="bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-amber-300 font-mono">
+                <option value="755">755 (Public)</option>
+                <option value="750">750 (Group)</option>
+                <option value="700">700 (Private)</option>
+                <option value="777">777 (Open)</option>
+              </select>
+            </div>
+            <button id="btn-run-chown" class="w-full py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-300 text-xs font-mono">
+              Execute chown
+            </button>
+          </div>
+
+          <!-- Graph Connections Box -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2">
+            <span class="text-[11px] font-semibold text-cyan-400">Graph Connections</span>
+            <div class="flex gap-1.5 text-xs">
+              <select id="link-target" class="flex-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-200"></select>
+              <select id="link-relation" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-200">
+                <option value="supports">supports</option>
+                <option value="depends_on">depends_on</option>
+                <option value="derived_from">derived_from</option>
+                <option value="contradicts">contradicts</option>
+              </select>
+              <button id="btn-add-edge" class="px-2.5 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-medium">+</button>
+            </div>
+            <div id="insp-edges" class="space-y-1 max-h-36 overflow-y-auto text-[11px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Copilot Panel -->
+      <div id="panel-copilot" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div id="copilot-messages" class="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-slate-300">
+            ✦ <strong>GraphRAG Copilot ready.</strong> Ask anything across your galaxies (e.g., <em>"How does chown work with FastAPI?"</em> or <em>"Summarize AI Galaxy"</em>).
+          </div>
+        </div>
+        <div class="p-3 border-t border-slate-800 flex gap-2">
+          <input id="copilot-input" type="text" placeholder="Ask your Universe..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
+          <button id="btn-copilot-send" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white">Ask</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- CREATE MANUAL NODE MODAL -->
+  <div id="modal-create" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-950 border border-slate-800 rounded-xl w-full max-w-md p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-white">Create Cosmic Node</h3>
+        <button id="btn-close-create" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <input id="new-title" placeholder="Node Title (e.g., Distributed Cache Galaxy)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+      <textarea id="new-content" rows="3" placeholder="Details / specification..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></textarea>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <select id="new-tier" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-slate-200">
+          <option value="galaxy">Galaxy</option>
+          <option value="system">Solar System</option>
+          <option value="world" selected>World</option>
+          <option value="moon">Moon</option>
+        </select>
+        <select id="new-parent" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-slate-200"></select>
+        <select id="new-para" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-slate-200">
+          <option value="project">Project</option>
+          <option value="area">Area</option>
+          <option value="resource" selected>Resource</option>
+          <option value="archive">Archive</option>
+        </select>
+        <select id="new-chmod" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-amber-300 font-mono">
+          <option value="755">755 (Public)</option>
+          <option value="750">750 (Group)</option>
+          <option value="700">700 (Private)</option>
+        </select>
+      </div>
+      <button id="btn-submit-create" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white">Launch into Universe</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 bg-slate-900 border border-indigo-500/50 text-slate-100 px-3.5 py-2 rounded-lg text-xs shadow-xl"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const state = {
+      activeUser: 'root_owner',
+      users: [],
+      nodes: [],
+      edges: [],
+      selectedId: null,
+      activeTab: 'universe',
+    };
+
+    const TIER_COLORS = {
+      universe: 0xfbbf24,
+      galaxy: 0xa855f7,
+      system: 0x22d3ee,
+      world: 0x34d399,
+      moon: 0xf472b6,
+    };
