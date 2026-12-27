@@ -1,4 +1,4 @@
-name: Build & Verify Cosmic Second Brain
+name: Build, Lint, Test & Publish
 
 on:
   push:
@@ -7,8 +7,12 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
-  build-and-verify:
+  ci-cd-pipeline:
     runs-on: ubuntu-latest
 
     steps:
@@ -20,20 +24,24 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Dependencies & Test Tools
+      - name: Install Dependencies, Pylint & Pytest
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt pytest httpx
+          pip install -r requirements.txt pytest httpx pylint
 
-      - name: Run Automated Universe, Chown & AI Tests
+      - name: Static Code Quality (Pylint)
         run: |
-          pytest -v
+          pylint main.py --disable=C0114,C0115,C0116,R0913,R0914,R0915,W0613 --max-line-length=150 --fail-under=8.5
+
+      - name: Run Universe, Chown & AI Test Suite
+        run: |
+          python -m pytest -v
 
       - name: Build Docker Image & Verify Live Status
         run: |
-          docker build -t cosmic-second-brain:latest .
-          docker run -d --name cosmic-live -p 8000:8000 cosmic-second-brain:latest
-          for i in $(seq 1 15); do
+          docker build -t cosmic-second-brain:test .
+          docker run -d --name cosmic-live -p 8000:8000 cosmic-second-brain:test
+          for i in $(seq 1 20); do
             if curl -fsS http://127.0.0.1:8000/api/system/status; then
               echo ""
               echo "Container verified OPERATIONAL!"
@@ -43,3 +51,29 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8000/api/system/status
           docker rm -f cosmic-live
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Lowercase Docker Metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=sha-
+
+      - name: Build & Publish Docker Container to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
