@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: cosmic-second-brain
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /api/system/status
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: OPENAI_API_KEY
+        value: ""
