@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cosmic-second-brain
+  labels:
+    app: cosmic-second-brain
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cosmic-second-brain
+  template:
+    metadata:
+      labels:
+        app: cosmic-second-brain
+    spec:
+      containers:
+        - name: cosmic-api
+          image: ghcr.io/pathak195195/cosmic-second-brain:latest
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /api/system/status
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/system/status
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cosmic-second-brain-svc
+spec:
+  type: LoadBalancer
+  selector:
+    app: cosmic-second-brain
+  ports:
+    - port: 80
+      targetPort: 8000
