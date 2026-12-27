@@ -1,0 +1,35 @@
+services:
+  cosmic-brain-api:
+    build: .
+    container_name: cosmic-brain-api
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - POSTGRES_DSN=postgresql://cosmic:cosmicpass@postgres:5432/cosmic_brain
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: cosmic-pgvector
+    environment:
+      - POSTGRES_USER=cosmic
+      - POSTGRES_PASSWORD=cosmicpass
+      - POSTGRES_DB=cosmic_brain
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: cosmic-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:
