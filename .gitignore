@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+brain_universe.db*
+.pytest_cache/
+.env
